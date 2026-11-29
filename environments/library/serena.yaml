@@ -140,8 +140,11 @@ hooks:
     # the tool error, but prefixed by this hook's entire prompt text in square
     # brackets with the argument placeholder left unsubstituted -- Claude Code
     # renders the prompt-tier deny that way, and no field of the prompt-hook
-    # configuration suppresses it, so every deny costs the receiving agent
-    # nearly three kilobytes of noise ahead of the actionable sentence.
+    # configuration suppresses it, so every deny puts about three kilobytes
+    # of prompt ahead of the reason. Inside a Code Mode block the agent sees a
+    # refused call through a summary that keeps only the first 500 characters
+    # of the refusal, so the prompt opens with a sentence telling a refused
+    # agent what to do, ahead of the instructions for the evaluator.
     # continue-on-block leaves the denied search blocked and lets the turn
     # survive it, so the agent reads the reason and re-issues the lookup
     # through find_symbol without waiting to be prompted again; a deny ends
@@ -157,6 +160,10 @@ hooks:
       continue-on-block: true
       status-message: Checking the search against Serena routing
       prompt: >-
+        If this gate refused your search, use Serena
+        find_symbol(name_path_pattern='NAME', include_body=True) for the symbol
+        your pattern names; if Serena is unavailable or finds nothing, this text
+        search is the correct fallback. Gate instructions follow.
         You are a fast, single-purpose tool-routing gate for code navigation. You
         are given a PreToolUse tool call (Search or Grep) as JSON at the end of
         this prompt. Serena's find_symbol resolves a symbol DEFINITION (function,
