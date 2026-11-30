@@ -6,7 +6,8 @@ Provides five emitter functions for the five documented JSON output schemas:
 - emit_additional_context: injects context into the model (UserPromptSubmit,
   SessionStart, SubagentStart, and non-blocking PreToolUse/PostToolUse).
 - emit_pre_tool_use_deny: denies a PreToolUse tool call via
-  hookSpecificOutput.permissionDecision=deny with permissionDecisionReason.
+  hookSpecificOutput.permissionDecision=deny with permissionDecisionReason,
+  adding the refusal's lead lines for a host that asks for them.
 - emit_pre_tool_use_updated_input: rewrites a PreToolUse tool call's arguments
   via hookSpecificOutput.updatedInput, without issuing a permission decision.
 - emit_permission_request_deny: answers a PermissionRequest with a denial via
@@ -22,7 +23,15 @@ code is 0.
 from __future__ import annotations
 
 import json
+import os
 import sys
+from collections.abc import Sequence
+
+#: The environment variable a process hosting several hooks sets to 1 to ask a denying hook for its lead lines.
+LEAD_LINES_VARIABLE = 'HOOK_DISPATCH_LEAD_LINES'
+
+#: The top-level key of a deny holding its lead lines, which the host reads and removes before it merges.
+LEAD_LINES_FIELD = 'leadLines'
 
 
 def emit_additional_context(hook_event_name: str, message: str) -> None:
@@ -46,7 +55,7 @@ def emit_additional_context(hook_event_name: str, message: str) -> None:
     sys.stdout.flush()
 
 
-def emit_pre_tool_use_deny(reason: str) -> None:
+def emit_pre_tool_use_deny(reason: str, lead_lines: Sequence[str] = ()) -> None:
     """Emit a JSON hookSpecificOutput that DENIES a PreToolUse tool call.
 
     Writes the structured JSON output that Claude Code interprets as a
@@ -54,12 +63,23 @@ def emit_pre_tool_use_deny(reason: str) -> None:
     the model's context as a permissionDecisionReason, allowing Claude
     to understand why the action was blocked and avoid retrying.
 
+    A process that hosts several hooks and merges their answers into one
+    asks each denying hook for a one-line version of what its refusal
+    requires by setting LEAD_LINES_VARIABLE to 1 for it. Only while that
+    variable is exactly 1 is a non-empty lead_lines written, as the
+    top-level key LEAD_LINES_FIELD, which the host reads and removes before it
+    merges; otherwise the output is the deny alone, whatever lead_lines
+    holds.
+
     The caller MUST exit with status 0 after calling this function;
     Claude Code only processes JSON output when the exit code is 0.
 
     Args:
         reason: The reason for denying the tool call. Shown to the model
             as the permissionDecisionReason.
+        lead_lines: Complete one-line versions of what the refusal
+            requires, from the most complete to the shortest, for the
+            host to choose from.
     """
     hook_output: dict[str, object] = {
         'hookSpecificOutput': {
@@ -68,6 +88,8 @@ def emit_pre_tool_use_deny(reason: str) -> None:
             'permissionDecisionReason': reason,
         },
     }
+    if lead_lines and os.environ.get(LEAD_LINES_VARIABLE) == '1':
+        hook_output[LEAD_LINES_FIELD] = list(lead_lines)
     sys.stdout.write(json.dumps(hook_output))
     sys.stdout.flush()
 
