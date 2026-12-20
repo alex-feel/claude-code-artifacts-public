@@ -15,6 +15,7 @@ const USAGE = `usage: node dry_run.js <script-file> [options]
   --args <json>                   the value the script reads as args
   --args-file <path>              the same value, read from a JSON file
   --lens-model <id>               admit a declared lens model besides the 1M identifiers (repeatable)
+  --fallback-model <id>           admit the bare alias a logged window fallback put in place of a refused 1M identifier (repeatable)
   --null <label-prefix>           agent() calls whose label starts with the prefix return null (repeatable)
   --throw <label-prefix>          agent() calls whose label starts with the prefix throw (repeatable)
   --null-once <prefix>            only the first matching call returns null
@@ -82,6 +83,7 @@ function parseOptions(argv) {
     script: null,
     args: undefined,
     lensModels: [],
+    fallbackModels: [],
     failures: [],
     answers: [],
     budget: null,
@@ -103,6 +105,9 @@ function parseOptions(argv) {
         break;
       case "--lens-model":
         options.lensModels.push(value());
+        break;
+      case "--fallback-model":
+        options.fallbackModels.push(value());
         break;
       case "--null":
       case "--null-once":
@@ -272,8 +277,11 @@ function createRuntime(options) {
     }
     const { model } = opts;
     if (typeof model !== "string" || model === "") throw refuse(call, `${label} names no model`);
-    if (!model.endsWith(LONG_CONTEXT_SUFFIX) && !options.lensModels.includes(model)) {
-      throw refuse(call, `${label} names ${model}, which is neither a 1M identifier nor a lens declared with --lens-model`);
+    if (!model.endsWith(LONG_CONTEXT_SUFFIX) && !options.lensModels.includes(model) && !options.fallbackModels.includes(model)) {
+      throw refuse(
+        call,
+        `${label} names ${model}, which is neither a 1M identifier, a lens declared with --lens-model, nor a fallback declared with --fallback-model`,
+      );
     }
     const schemaProblem = opts.schema === undefined ? null : checkSchema(opts.schema);
     if (schemaProblem !== null) throw refuse(call, `${label}: ${schemaProblem}`);
