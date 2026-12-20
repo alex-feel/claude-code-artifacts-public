@@ -1,66 +1,23 @@
 # Known Limitations
 
-## Known Limitations of `find_referencing_symbols`
+## `find_referencing_symbols` Recall
 
-**Critical: `find_referencing_symbols` has high precision but critically low recall for certain import patterns.** Non-zero results can be trusted (zero false positives observed). Zero results cannot be trusted (90-100% false negatives in affected patterns).
+Non-zero results from `find_referencing_symbols` can be trusted, but zero results cannot: its recall is critically low for the patterns below.
 
-### Failure Mode Taxonomy
+| # | Failure Mode | Mechanism | Recall |
+| --- | --- | --- | --- |
+| 1 | Dynamic imports via `importlib.util` | `spec_from_file_location()` module loading | 0-10% |
+| 2 | Runtime `sys.path` + standard import | `sys.path.insert()` then `from X import Y` | ~0% |
+| 3 | Attribute chains on runtime objects | `object.attribute.method()` at runtime | ~0% |
+| 4 | Mock references | `mock.method.return_value` in tests | ~0% |
+| 5 | String references | Function name in strings/configs | ~0% |
 
-#### Tier 1: Functional Caller Misses (Dangerous -- leads to false "dead code" conclusions)
+When completeness matters (dead code analysis, refactoring and removal decisions), **ALWAYS** cross-validate `find_referencing_symbols` with `Grep(pattern: "function_name")`, and **NEVER** conclude "zero callers" from `find_referencing_symbols` alone; that Grep is exempt from any Serena tool-enforcement hook. `safe_delete_symbol` uses the same reference finding, so cross-validate with Grep before calling it on a symbol dynamic imports might reference.
 
-| #   | Failure Mode                         | Mechanism                                  | Recall |
-| --- | ------------------------------------ | ------------------------------------------ | ------ |
-| 1   | Dynamic imports via `importlib.util` | `spec_from_file_location()` module loading | 0-10%  |
-| 2   | Runtime `sys.path` + standard import | `sys.path.insert()` then `from X import Y` | ~0%    |
-| 3   | Attribute chains on runtime objects  | `object.attribute.method()` at runtime     | ~0%    |
+## `find_implementations` for Python (LSP -32601)
 
-#### Tier 2: Non-Functional Reference Misses (Affects completeness metrics)
+Serena's default Python language server, Pyright, does not advertise the `implementationProvider` LSP capability, so the method returns JSON-RPC error `-32601 (MethodNotFound)`: protocol-correct, not a Serena or deployment defect. The tool works for Java, TypeScript, Go, C#, and Rust; the alternative Python language servers Serena's configuration can select are not covered here, so verify their behavior before relying on it. For Python, use `find_referencing_symbols`, which finds subclass references, or, when the `mcp__code-review-graph__*` tools are available, `query_graph_tool(pattern="inheritors_of", target="ClassName")`.
 
-| #   | Failure Mode      | Mechanism                           | Recall |
-| --- | ----------------- | ----------------------------------- | ------ |
-| 4   | Mock references   | `mock.method.return_value` in tests | ~0%    |
-| 5   | String references | Function name in strings/configs    | ~0%    |
+## `get_diagnostics_for_symbol` Is Opt-In
 
-### Mandatory Cross-Validation Rule
-
-**When completeness matters** (dead code analysis, refactoring decisions, removal decisions):
-
-1. Run `find_referencing_symbols` first for high-precision results
-2. **ALWAYS** cross-validate with `Grep(pattern: "function_name")` to catch dynamically-loaded callers
-3. Treat zero results from `find_referencing_symbols` as uncertain, not confirmed
-4. **NEVER conclude "zero callers" from `find_referencing_symbols` alone**
-
-The Grep cross-validation is exempt from any Serena tool-enforcement hook when used explicitly for reference completeness verification.
-
-**Applies to `safe_delete_symbol` too:** it uses the same LSP reference-finding mechanism internally, so its "no references found" result carries the same false-negative risk. When deleting symbols that might be referenced through dynamic imports, cross-validate with Grep before calling `safe_delete_symbol`.
-
-### When Cross-Validation Is Not Required
-
-- Simple navigation: "Jump to where this function is called" (precision is sufficient)
-- Quick inspection: "Show me a few example usages" (non-exhaustive is acceptable)
-- Rename operations: Use `rename_symbol` instead (LSP handles the rename scope)
-
-## Known Limitation: `find_implementations` for Python (LSP -32601)
-
-Serena's default Python language server is Pyright, which deliberately does not advertise the `implementationProvider` LSP capability (Microsoft design decision; unlikely to change). Per the LSP 3.17 specification, an unsupported method correctly returns JSON-RPC error `-32601 (MethodNotFound)`. This is protocol-correct behavior, not a Serena or deployment defect. The tool works correctly for Java, TypeScript, Go, C#, and Rust. Serena also offers alternative Python language servers (such as basedpyright, ty, pyrefly, and jedi) selected through its own configuration; their `find_implementations` behavior is not covered here, so verify it before relying on it.
-
-**Python workarounds:**
-
-1. **`find_referencing_symbols`** -- finds usages including subclass references; combined with manual inspection it surfaces concrete implementations.
-2. **`code-review-graph` `inheritors_of` query pattern** -- when the `mcp__code-review-graph__*` tools are available, use `query_graph_tool(pattern="inheritors_of", target="ClassName")` to enumerate Python subclasses.
-
-## Known Limitation: `get_diagnostics_for_symbol` is Opt-In
-
-This tool is optional in Serena upstream (inherits `ToolMarkerOptional` -- disabled by default). This deployment launches Serena with its `lsp-only` context, which already opts the tool in by listing it under `included_optional_tools` alongside `restart_language_server`:
-
-```yaml
-included_optional_tools:
-  - restart_language_server
-  - get_diagnostics_for_symbol
-```
-
-The environment setup installs that context as `~/.serena/contexts/lsp-only.yml`, so no manual enablement step is needed.
-
-**Note on `~/.serena/serena_config.yml`:** this is Serena's global configuration, which the environment setup does not manage. Editing it is not required and not recommended for this tool: the `lsp-only` context is the single place that decides which optional tools are included.
-
-If the tool returns "tool not found" errors, the installed context at `~/.serena/contexts/lsp-only.yml` predates the opt-in -- a stale install, not a configuration defect. Do not edit the installed copy directly, since the next environment setup overwrites it; re-run the environment setup so it installs the current context, then restart Claude Code. Serena reads its context only when its MCP server starts, so `restart_language_server` does not apply a refreshed context: it restarts the language servers alone.
+The tool is optional upstream (it inherits `ToolMarkerOptional`, disabled by default). This deployment's `lsp-only` Serena context opts it in under `included_optional_tools`, and the environment setup installs that context as `~/.serena/contexts/lsp-only.yml`, so no manual step is needed; editing Serena's global, unmanaged `~/.serena/serena_config.yml` is neither required nor recommended for this tool. A "tool not found" error means the installed context predates the opt-in: do not edit the installed copy, which the next setup overwrites, but re-run the environment setup, then restart Claude Code, because Serena reads its context only when its MCP server starts.
