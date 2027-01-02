@@ -69,7 +69,7 @@ Skills install through the toolbox `skills` key or the `skills` CLI; each type's
 
 ## Adding a new artifact
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow. In short: place the artifact under the matching `<type>/library/` directory following that type's README, update this README's catalog (see [CLAUDE.md](CLAUDE.md)), run the quality gate locally (`uv run pre-commit run --all-files`), and open a pull request. Environment configurations are additionally schema-validated in CI.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow. In short: open an issue with one of the issue forms, or comment on an existing one to ask for it, and wait until it is assigned to you. Then place the artifact under the matching `<type>/library/` directory following that type's README, update this README's catalog (see [CLAUDE.md](CLAUDE.md)), run the quality gate locally (`uv run pre-commit run --all-files`), and open a pull request for the issue. Environment configurations are additionally schema-validated in CI.
 
 ## Security
 

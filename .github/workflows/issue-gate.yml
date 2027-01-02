@@ -1,0 +1,16 @@
+name: Issue Gate
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+
+jobs:
+  issue-gate:
+    name: Issue gate
+    permissions:
+      contents: read
+      issues: write
+    uses: alex-feel/contribution-gate/.github/workflows/issue-gate.yml@main
