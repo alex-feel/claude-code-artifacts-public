@@ -18,15 +18,8 @@ dev = [
     "pyright>=1.1.390",
     "ty>=0.0.28",
     "pytest>=8.3.5",
-    "pytest-asyncio>=0.25.0",
     "pytest-cov>=6.0.0",
-    "pytest-mock>=3.14.0",
-    "fastmcp>=2.12.4",
-    "types-colorama>=0.4.15.20250801",
-    "types-requests>=2.32.4.20250913",
     "types-pyyaml>=6.0.12.20250915",
-    "types-pygments>=2.19.0.20250809",
-    "types-docutils>=0.22.2.20250924",
     "desktop-notifier>=6.0.0",
 ]
 
@@ -166,11 +159,6 @@ exclude = '''(?x)(
 | ^site-packages/
 )'''
 
-# Silence auto-generated migrations
-[[tool.mypy.overrides]]
-module = ['migrations.*']
-ignore_errors = true
-
 [tool.pyright]
 include = ["scripts", "hooks"]
 exclude = [".venv", "**/__pycache__"]
@@ -199,4 +187,3 @@ output-format = "full"
 
 [tool.pytest.ini_options]
 pythonpath = [".", "hooks/library", ".github"]
-asyncio_default_fixture_loop_scope = "function"
