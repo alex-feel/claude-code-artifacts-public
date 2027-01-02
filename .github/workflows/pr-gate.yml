@@ -1,0 +1,19 @@
+name: Pull Request Gate
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened]
+  issues:
+    types: [assigned]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-gate:
+    name: Pull request gate
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    uses: alex-feel/contribution-gate/.github/workflows/pr-gate.yml@main
