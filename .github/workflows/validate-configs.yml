@@ -6,17 +6,15 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   validate:
     name: Validate Environment Configurations
-    if: ${{ ! startsWith(github.head_ref, 'release-please--branches--') }}
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout PR branch
-        uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0  # Get full history for diff
 
@@ -39,21 +37,16 @@ jobs:
             echo "No environment configuration files were changed - skipping validation"
           fi
 
-      - name: Set up Python
-        if: steps.check-changes.outputs.has_changes == 'true'
-        uses: actions/setup-python@v5
-        with:
-          python-version-file: pyproject.toml
-
       - name: Install uv
         if: steps.check-changes.outputs.has_changes == 'true'
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: '3.12'
+          enable-cache: true
 
-      - name: Install dependencies
+      - name: Install the project
         if: steps.check-changes.outputs.has_changes == 'true'
-        run: |
-          uv venv
-          uv pip install pyyaml pydantic
+        run: uv sync --locked --no-dev
 
       - name: Validate changed configurations
         if: steps.check-changes.outputs.has_changes == 'true'
@@ -67,7 +60,7 @@ jobs:
               echo "Validating: $config_file"
 
               # All configs reaching here are library configs (templates already excluded)
-              if ! uv run python .github/validate_configs.py "$config_file" --strict; then
+              if ! uv run --frozen --no-dev python .github/validate_configs.py "$config_file" --strict; then
                 exit_code=1
               fi
             fi
@@ -75,55 +68,16 @@ jobs:
 
           if [ $exit_code -ne 0 ]; then
             echo "----------------------------------------"
-            echo "❌ Validation failed for one or more configuration files"
+            echo "Validation failed for one or more configuration files"
+            echo "Template files in environments/templates/ may keep placeholder values; files in environments/library/ must be fully valid."
+            echo "To validate locally, run: uv run python .github/validate_configs.py <config-file> --strict"
             exit $exit_code
           else
             echo "----------------------------------------"
-            echo "✅ All configuration files validated successfully"
+            echo "All configuration files validated successfully"
           fi
 
       - name: Skip validation message
         if: steps.check-changes.outputs.has_changes == 'false'
         run: |
-          echo "✅ No environment configuration changes to validate"
-
-      - name: Comment PR with validation success
-        if: success() && steps.check-changes.outputs.has_changes == 'true'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const comment = `## ✅ Configuration Validation Passed
-
-            All environment configuration files have been validated successfully.`;
-
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: comment
-            });
-
-      - name: Comment PR with validation failure
-        if: failure() && steps.check-changes.outputs.has_changes == 'true'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const comment = `## ❌ Configuration Validation Failed
-
-            One or more environment configuration files have validation errors.
-            Please check the workflow logs for details.
-
-            **Note:** Template files in \`environments/templates/\` are allowed to have placeholder values.
-            Configuration files in \`environments/library/\` must be fully valid.
-
-            To validate locally, run:
-            \`\`\`bash
-            python .github/validate_configs.py <config-file> --strict
-            \`\`\``;
-
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: comment
-            });
+          echo "No environment configuration changes to validate"

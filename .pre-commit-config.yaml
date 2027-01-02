@@ -1,6 +1,9 @@
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+
 repos:
 - repo: https://github.com/astral-sh/ruff-pre-commit
-  rev: v0.14.10
+  rev: v0.17.8
   hooks:
     - id: ruff-check
       name: Ruff (lint + autofix)
@@ -79,19 +82,19 @@ repos:
       description: Check that text files with a shebang are executable
 
 - repo: https://github.com/DavidAnson/markdownlint-cli2
-  rev: v0.20.0
+  rev: v0.25.0
   hooks:
     - id: markdownlint-cli2
       name: Markdown Lint
       exclude: ^CHANGELOG\.md$
 
 - repo: https://github.com/astral-sh/uv-pre-commit
-  rev: 0.9.21
+  rev: 0.14.0
   hooks:
     - id: uv-lock
       name: Make sure uv.lock file is up to date
 
 - repo: https://github.com/commitizen-tools/commitizen
-  rev: v4.11.1
+  rev: v4.21.3
   hooks:
     - id: commitizen
