@@ -25,8 +25,10 @@ This repository uses [uv](https://docs.astral.sh/uv/) for dependency management 
 
 ```bash
 uv sync
-uv run pre-commit install
+uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
 ```
+
+The second command installs the checks that run before each commit and the commit-message check.
 
 ## Quality gate
 
@@ -38,14 +40,30 @@ uv run pre-commit run --all-files
 
 This runs Ruff, Mypy, Pyright, and ty on Python hooks, Markdown linting, XML-tag validation on skill and agent Markdown, JSON/YAML syntax checks, and lock-file freshness.
 
-For environment configurations, validate against the schema (this also runs in CI on pull requests):
+For environment configurations, validate against the schema:
 
 ```bash
 uv run python .github/validate_configs.py environments/library --strict
 ```
 
+Run the tests with:
+
+```bash
+uv run pytest
+```
+
+## CI
+
+Every pull request runs these checks. On a pull request from a contributor outside the project they run only after the maintainer approves the run, and each new push needs a new approval.
+
+- [`.github/workflows/pre-commit.yml`](.github/workflows/pre-commit.yml) runs the quality gate above.
+- [`.github/workflows/test.yml`](.github/workflows/test.yml) runs the tests.
+- [`.github/workflows/pr-title.yml`](.github/workflows/pr-title.yml) checks the pull request title against Conventional Commits.
+- [`.github/workflows/validate-configs.yml`](.github/workflows/validate-configs.yml) validates the environment configurations a pull request changes.
+
 ## Commits and pull requests
 
-- This repository uses [Conventional Commits](https://www.conventionalcommits.org/) (enforced by commitizen). Example: `feat: add code-review skill`.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/), which commitizen checks when you commit. Example: `feat: add code-review skill`.
+- Every pull request lands as one squashed commit whose subject is the pull request title, so the title follows Conventional Commits too.
 - Keep each pull request focused on one artifact or one coherent change.
 - Never include secrets. Review your artifact's runtime behavior — hooks and environment configurations execute on a user's machine.
