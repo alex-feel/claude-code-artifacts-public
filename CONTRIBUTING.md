@@ -4,7 +4,9 @@ Thanks for helping grow the Claude Code Artifacts library. This guide covers how
 
 ## Ways to contribute
 
-Add a new artifact under the matching `<type>/library/` directory following that type's README, run the quality gate, and open a pull request.
+Every contribution starts with an issue. Open it with the [issue form](https://github.com/alex-feel/claude-code-artifacts-public/issues/new/choose) that fits: a bug, a new artifact or an improvement, a documentation problem, or a question. Tick every Pre-submission Check the form opens with. An issue that does not come from a form with every check ticked is closed with a comment that links the forms.
+
+To change the repository, wait until the maintainer assigns the issue to you. Then add or change the artifact under the matching `<type>/library/` directory following that type's README, run the quality gate, and open a pull request for the issue.
 
 ## Where each artifact goes
 
@@ -63,6 +65,7 @@ Every pull request runs these checks. On a pull request from a contributor outsi
 
 ## Commits and pull requests
 
+- The pull request template asks for your issue after `Fixes #` and for a tick in every box of its checklist. A pull request that names no open issue assigned to you, or leaves a box unticked, is closed with a comment that says what is missing. Fix the description, or get the issue assigned to you, and it reopens on its own. GitHub cannot reopen a pull request whose branch was force-pushed or recreated while it was closed: open a new one for the same issue.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/), which commitizen checks when you commit. Example: `feat: add code-review skill`.
 - Every pull request lands as a merge commit, so each of its commits reaches `main` as you wrote it. Every commit message and the pull request title follow Conventional Commits. To fix a message the check rejects, reword the commit with `git rebase -i` and push the branch again with `--force-with-lease`.
 - Keep each pull request focused on one artifact or one coherent change.
