@@ -30,4 +30,4 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
           printf '%s\n' "$TITLE" > "$RUNNER_TEMP/pull-request-title.txt"
-          uv run --frozen pre-commit run --hook-stage commit-msg --commit-msg-filename "$RUNNER_TEMP/pull-request-title.txt"
+          uv run --frozen pre-commit run commitizen --hook-stage commit-msg --commit-msg-filename "$RUNNER_TEMP/pull-request-title.txt"
