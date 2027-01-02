@@ -4,7 +4,7 @@ Thanks for helping grow the Claude Code Artifacts library. This guide covers how
 
 ## Ways to contribute
 
-Add a new artifact under the matching `<type>/library/` directory following that type's README, run the quality gate, and open a pull request. Every artifact here is maintained through pull requests.
+Add a new artifact under the matching `<type>/library/` directory following that type's README, run the quality gate, and open a pull request.
 
 ## Where each artifact goes
 
@@ -67,3 +67,11 @@ Every pull request runs these checks. On a pull request from a contributor outsi
 - Every pull request lands as one squashed commit whose subject is the pull request title, so the title follows Conventional Commits too.
 - Keep each pull request focused on one artifact or one coherent change.
 - Never include secrets. Review your artifact's runtime behavior — hooks and environment configurations execute on a user's machine.
+
+## AI-assisted contributions
+
+AI-assisted contributions are welcome. Their author answers for every line all the same: you have read all of it, you can explain it in your own words when asked, you ran the quality gate and the tests, you kept the change to one artifact or one coherent change, and you answer review comments yourself. A pull request of output nobody reviewed is closed, and so is an issue or review comment that describes something its author did not observe.
+
+## Review and merge
+
+The maintainer reviews and merges every pull request. No second approval is required.

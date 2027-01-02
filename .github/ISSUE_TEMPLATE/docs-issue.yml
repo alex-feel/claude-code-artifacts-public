@@ -2,6 +2,16 @@ name: Documentation Issue
 description: Report an issue with the documentation
 labels: [documentation]
 body:
+  - type: checkboxes
+    id: prerequisites
+    attributes:
+      label: Pre-submission Checks
+      options:
+        - label: I am reading the documentation on the main branch
+          required: true
+        - label: I searched existing issues and found no duplicates
+          required: true
+
   # NOTE: Update this dropdown when adding or removing documentation files.
   - type: dropdown
     id: affected-docs

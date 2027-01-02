@@ -11,6 +11,16 @@ body:
         - [CONTRIBUTING](https://github.com/alex-feel/claude-code-artifacts-public/blob/main/CONTRIBUTING.md) -- How to add and validate artifacts
         - [Environment Configuration Guide](https://github.com/alex-feel/claude-code-toolbox/blob/main/docs/environment-configuration-guide.md) -- Full YAML reference for consuming artifacts
 
+  - type: checkboxes
+    id: prerequisites
+    attributes:
+      label: Pre-submission Checks
+      options:
+        - label: I read the documentation that covers my question
+          required: true
+        - label: I searched existing issues and found no duplicates
+          required: true
+
   - type: textarea
     id: question
     attributes:

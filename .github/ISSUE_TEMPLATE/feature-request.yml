@@ -7,6 +7,8 @@ body:
     attributes:
       label: Pre-submission Checks
       options:
+        - label: I checked the catalog in the README and no artifact on the main branch does this already
+          required: true
         - label: I searched existing issues and found no duplicates
           required: true
 
