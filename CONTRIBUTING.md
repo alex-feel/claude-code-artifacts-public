@@ -25,7 +25,7 @@ This repository uses [uv](https://docs.astral.sh/uv/) for dependency management 
 
 ```bash
 uv sync
-uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
+uv run pre-commit install
 ```
 
 The second command installs the checks that run before each commit and the commit-message check.
