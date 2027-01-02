@@ -1,0 +1,52 @@
+name: Commit Messages
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  commit-messages:
+    name: Commit messages
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: '3.12'
+          enable-cache: true
+
+      - name: Install the project and the development tools
+        id: install
+        run: uv sync --locked --all-groups
+
+      - name: Check the pull request title against Conventional Commits
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$TITLE" > "$RUNNER_TEMP/pull-request-title.txt"
+          uv run --frozen pre-commit run commitizen --hook-stage commit-msg --commit-msg-filename "$RUNNER_TEMP/pull-request-title.txt"
+
+      # The checkout is the pull request's merge commit: its first parent is the
+      # base branch and its second the pull request head, so the range holds
+      # exactly the commits a merge adds to the base branch.
+      - name: Check every commit message against Conventional Commits
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          status=0
+          for sha in $(git rev-list --reverse HEAD^1..HEAD^2); do
+            git log -1 --format=%B "$sha" > "$RUNNER_TEMP/commit-message.txt"
+            echo "Commit $sha: $(head -n 1 "$RUNNER_TEMP/commit-message.txt")"
+            if ! uv run --frozen pre-commit run commitizen --hook-stage commit-msg --commit-msg-filename "$RUNNER_TEMP/commit-message.txt"; then
+              status=1
+            fi
+          done
+          exit "$status"
