@@ -58,13 +58,13 @@ Every pull request runs these checks. On a pull request from a contributor outsi
 
 - [`.github/workflows/pre-commit.yml`](.github/workflows/pre-commit.yml) runs the quality gate above.
 - [`.github/workflows/test.yml`](.github/workflows/test.yml) runs the tests.
-- [`.github/workflows/pr-title.yml`](.github/workflows/pr-title.yml) checks the pull request title against Conventional Commits.
+- [`.github/workflows/commit-messages.yml`](.github/workflows/commit-messages.yml) checks the pull request title and every commit message of the pull request against Conventional Commits.
 - [`.github/workflows/validate-configs.yml`](.github/workflows/validate-configs.yml) validates the environment configurations a pull request changes.
 
 ## Commits and pull requests
 
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/), which commitizen checks when you commit. Example: `feat: add code-review skill`.
-- Every pull request lands as one squashed commit whose subject is the pull request title, so the title follows Conventional Commits too.
+- Every pull request lands as a merge commit, so each of its commits reaches `main` as you wrote it. Every commit message and the pull request title follow Conventional Commits. To fix a message the check rejects, reword the commit with `git rebase -i` and push the branch again with `--force-with-lease`.
 - Keep each pull request focused on one artifact or one coherent change.
 - Never include secrets. Review your artifact's runtime behavior — hooks and environment configurations execute on a user's machine.
 
