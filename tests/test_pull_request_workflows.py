@@ -23,6 +23,11 @@ GATE_PERMISSIONS = {
     'issue-gate.yml': {'contents': 'read', 'issues': 'write'},
     'pr-gate.yml': {'contents': 'read', 'issues': 'write', 'pull-requests': 'write'},
 }
+# The events each called gate handles; a closed pull request reopens once its description is edited or its issue is assigned.
+GATE_EVENTS = {
+    'issue-gate.yml': {'issues': {'types': ['opened']}},
+    'pr-gate.yml': {'pull_request_target': {'types': ['opened', 'edited', 'reopened']}, 'issues': {'types': ['assigned']}},
+}
 CALLING_JOB_KEYS = {'name', 'permissions', 'uses'}
 
 
@@ -118,3 +123,10 @@ def test_each_gate_workflow_grants_the_called_gate_only_the_access_it_uses(name:
 
     assert workflow['permissions'] == {'contents': 'read'}
     assert job['permissions'] == GATE_PERMISSIONS[name]
+
+
+@pytest.mark.parametrize('name', sorted(GATE_EVENTS))
+def test_each_gate_workflow_runs_on_the_events_the_called_gate_handles(name: str) -> None:
+    workflow = load(name)
+
+    assert workflow.get('on', workflow.get(True)) == GATE_EVENTS[name]
